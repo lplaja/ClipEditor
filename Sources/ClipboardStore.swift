@@ -15,7 +15,7 @@ final class ClipboardStore: ObservableObject {
     private var timer: Timer?
     private var saveTask: Task<Void, Never>?
 
-    // Lo que copian los gestores de contraseñas y apps similares se ignora.
+    // Anything copied by password managers and similar apps is ignored.
     private let ignoredTypes: Set<String> = [
         "org.nspasteboard.ConcealedType",
         "org.nspasteboard.TransientType",
@@ -23,7 +23,7 @@ final class ClipboardStore: ObservableObject {
         "com.agilebits.onepassword"
     ]
 
-    // MARK: Ubicación de los datos
+    // MARK: Data location
 
     private let baseDir: URL = {
         let dir = FileManager.default
@@ -46,7 +46,7 @@ final class ClipboardStore: ObservableObject {
         RunLoop.main.add(t, forMode: .common)
         timer = t
 
-        // Guardar también si el sistema cierra la app (cierre de sesión, apagado...).
+        // Also save when the system quits the app (logout, shutdown...).
         NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification,
             object: nil, queue: .main
@@ -55,7 +55,7 @@ final class ClipboardStore: ObservableObject {
         }
     }
 
-    // MARK: - Lectura del portapapeles
+    // MARK: - Reading the pasteboard
 
     private func poll() {
         let count = pasteboard.changeCount
@@ -94,7 +94,7 @@ final class ClipboardStore: ObservableObject {
         return rep.representation(using: .png, properties: [:])
     }
 
-    // MARK: - Lista
+    // MARK: - List
 
     private func sameContent(_ a: ClipItem, _ b: ClipItem) -> Bool {
         a.kind == b.kind && a.text == b.text && a.imageData == b.imageData
@@ -117,7 +117,7 @@ final class ClipboardStore: ObservableObject {
         }
     }
 
-    // MARK: - Acciones
+    // MARK: - Actions
 
     private func write(_ item: ClipItem) {
         pasteboard.clearContents()
@@ -130,7 +130,7 @@ final class ClipboardStore: ObservableObject {
                 pasteboard.writeObjects([img])
             }
         }
-        lastChange = pasteboard.changeCount   // para no reinsertarlo nosotros mismos
+        lastChange = pasteboard.changeCount   // so we do not re-insert our own write
     }
 
     func copyBack(_ id: UUID) {
@@ -154,7 +154,7 @@ final class ClipboardStore: ObservableObject {
     func saveEditedImage(_ id: UUID, png: Data) {
         guard let i = items.firstIndex(where: { $0.id == id }) else { return }
         var item = items.remove(at: i)
-        item.id = UUID()          // id nuevo: así no se reutiliza la miniatura antigua
+        item.id = UUID()          // new id, so the old thumbnail is not reused
         item.imageData = png
         item.date = Date()
         items.insert(item, at: 0)
@@ -178,7 +178,7 @@ final class ClipboardStore: ObservableObject {
         items.removeAll { !$0.pinned }
     }
 
-    // MARK: - Persistencia (todo el historial; las imágenes, en ficheros aparte)
+    // MARK: - Persistence (the whole history; images in separate files)
 
     private func scheduleSave() {
         saveTask?.cancel()
@@ -207,7 +207,7 @@ final class ClipboardStore: ObservableObject {
         if let d = try? JSONEncoder().encode(meta) {
             try? d.write(to: historyURL, options: .atomic)
         }
-        // Borra imágenes que ya no están en el historial.
+        // Delete images that are no longer in the history.
         if let files = try? fm.contentsOfDirectory(atPath: imagesDir.path) {
             for f in files where !keep.contains(f) {
                 try? fm.removeItem(at: imagesDir.appendingPathComponent(f))
@@ -224,7 +224,7 @@ final class ClipboardStore: ObservableObject {
             }
             return arr.filter { $0.kind == .text || $0.imageData != nil }
         }
-        // Migración desde la versión anterior, que solo guardaba los fijados.
+        // Migration from the previous version, which only saved pinned items.
         if let d = try? Data(contentsOf: legacyPinnedURL),
            let arr = try? JSONDecoder().decode([ClipItem].self, from: d) {
             return arr

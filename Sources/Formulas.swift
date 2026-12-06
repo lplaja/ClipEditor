@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// MARK: - Modelo de datos
+// MARK: - Data model
 
 struct SavedFormula: Identifiable, Codable, Equatable {
     var id = UUID()
@@ -19,7 +19,7 @@ struct SavedFormula: Identifiable, Codable, Equatable {
     }
     private var cleanName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    var title: String { cleanName.isEmpty ? (sourceLines.first ?? "Fórmula vacía") : cleanName }
+    var title: String { cleanName.isEmpty ? (sourceLines.first ?? "Empty formula") : cleanName }
     var snippet: String {
         cleanName.isEmpty ? (sourceLines.dropFirst().first ?? "") : (sourceLines.first ?? "")
     }
@@ -29,7 +29,7 @@ struct SavedFormula: Identifiable, Codable, Equatable {
 }
 
 extension SavedFormula {
-    /// Tolerante: los ficheros guardados antes de existir "fijar" no traen ese campo.
+    /// Tolerant: files saved before "pin" existed do not have that field.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
@@ -40,14 +40,14 @@ extension SavedFormula {
     }
 }
 
-// MARK: - Almacén (un solo JSON)
+// MARK: - Store (a single JSON file)
 
 @MainActor
 final class FormulasStore: ObservableObject {
     static let shared = FormulasStore()
 
     @Published private(set) var formulas: [SavedFormula] = []
-    /// Fórmula abierta en el editor; se recuerda entre pestañas y entre sesiones.
+    /// Formula open in the editor; remembered across tabs and sessions.
     @Published var openID: UUID? {
         didSet { UserDefaults.standard.set(openID?.uuidString, forKey: "formulas.openID") }
     }
@@ -67,7 +67,7 @@ final class FormulasStore: ObservableObject {
             formulas = arr
         } else if let old = UserDefaults.standard.string(forKey: "formula.source"),
                   !old.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            // Migración: la fórmula suelta de la versión anterior pasa a ser la primera de la lista.
+            // Migration: the single formula from the previous version becomes the first in the list.
             formulas = [SavedFormula(source: old)]
         }
         openID = UserDefaults.standard.string(forKey: "formulas.openID").flatMap { UUID(uuidString: $0) }
@@ -109,7 +109,7 @@ final class FormulasStore: ObservableObject {
         scheduleSave()
     }
 
-    /// Una fórmula que se deja completamente vacía no se conserva.
+    /// A formula left completely empty is not kept.
     func discardIfEmpty(_ id: UUID) {
         if let f = formulas.first(where: { $0.id == id }), f.isBlank { delete(id) }
     }
@@ -137,7 +137,7 @@ final class FormulasStore: ObservableObject {
     }
 }
 
-// MARK: - Pestaña: lista o editor
+// MARK: - Tab: list or editor
 
 struct FormulaTab: View {
     @ObservedObject private var store = FormulasStore.shared
@@ -169,21 +169,21 @@ struct FormulaListView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                TextField("Buscar en las fórmulas…", text: $query)
+                TextField("Search formulas…", text: $query)
                     .textFieldStyle(.roundedBorder)
                 Button {
                     let id = store.newFormula()
                     FormulaModel.shared.source = ""
                     store.openID = id
-                } label: { Label("Nueva", systemImage: "plus") }
-                    .help("Crear una fórmula nueva")
+                } label: { Label("New", systemImage: "plus") }
+                    .help("Create a new formula")
             }
             .padding(8)
             Divider()
 
             if visible.isEmpty {
                 Spacer()
-                Text(store.formulas.isEmpty ? "Aún no hay fórmulas" : "Sin resultados")
+                Text(store.formulas.isEmpty ? "No formulas yet" : "No results")
                     .foregroundStyle(.secondary)
                 Spacer()
             } else {
@@ -215,7 +215,7 @@ struct FormulaListView: View {
                                 }
                                 .buttonStyle(.borderless)
                                 .foregroundStyle(.primary)
-                                .help(f.pinned ? "Quitar de fijadas" : "Fijar")
+                                .help(f.pinned ? "Unpin" : "Pin")
 
                                 Button {
                                     store.copyLatex(f.id)
@@ -229,12 +229,12 @@ struct FormulaListView: View {
                                 }
                                 .buttonStyle(.borderless)
                                 .foregroundStyle(.primary)
-                                .help("Copiar el LaTeX al portapapeles")
+                                .help("Copy the LaTeX to the clipboard")
 
                                 Button { store.delete(f.id) } label: { Image(systemName: "trash") }
                                     .buttonStyle(.borderless)
                                     .foregroundStyle(.primary)
-                                    .help("Borrar fórmula")
+                                    .help("Delete formula")
                             }
                             .padding(.horizontal, 10)
                             .padding(.vertical, 8)

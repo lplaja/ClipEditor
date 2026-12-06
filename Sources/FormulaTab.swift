@@ -2,7 +2,7 @@ import SwiftUI
 import WebKit
 import AppKit
 
-// MARK: - Modelo (el WKWebView vive aquí para no recargarse al cambiar de pestaña)
+// MARK: - Model (the WKWebView lives here so it is not reloaded when switching tabs)
 
 @MainActor
 final class FormulaModel: NSObject, ObservableObject, WKNavigationDelegate {
@@ -37,7 +37,7 @@ final class FormulaModel: NSObject, ObservableObject, WKNavigationDelegate {
            let html = try? String(contentsOf: url, encoding: .utf8) {
             webView.loadHTMLString(html, baseURL: nil)
         } else {
-            error = "No se encuentra formula.html en la app (¿lo añadiste al target?)"
+            error = "formula.html not found in the app (did you add it to the target?)"
         }
     }
 
@@ -67,7 +67,7 @@ final class FormulaModel: NSObject, ObservableObject, WKNavigationDelegate {
         }
     }
 
-    // MARK: Copiar
+    // MARK: Copy
 
     private func flash(_ text: String) {
         toast = text
@@ -81,7 +81,7 @@ final class FormulaModel: NSObject, ObservableObject, WKNavigationDelegate {
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.setString(source, forType: .string)
-        flash("LaTeX copiado")
+        flash("LaTeX copied")
     }
 
     func copyMathML() {
@@ -91,42 +91,42 @@ final class FormulaModel: NSObject, ObservableObject, WKNavigationDelegate {
             pb.clearContents()
             pb.setString(ml, forType: .string)
             pb.setString(ml, forType: NSPasteboard.PasteboardType("application/mathml+xml"))
-            self.flash("MathML copiado")
+            self.flash("MathML copied")
         }
     }
 
-    /// Copia como imagen la parte visible de la fórmula (si es muy grande, se recorta).
+    /// Copies the visible part of the formula as an image (cropped if it is very large).
     func copyImage() {
         webView.evaluateJavaScript("boxRect()") { [weak self] res, _ in
             guard let self, let a = res as? [Double], a.count == 4, a[2] > 0, a[3] > 0 else { return }
             let cfg = WKSnapshotConfiguration()
             cfg.rect = CGRect(x: a[0], y: a[1], width: a[2], height: a[3])
-            cfg.snapshotWidth = NSNumber(value: a[2] * 3)   // 3x para que salga nítida
+            cfg.snapshotWidth = NSNumber(value: a[2] * 3)   // 3x so it comes out sharp
             self.webView.takeSnapshot(with: cfg) { image, _ in
                 guard let image else { return }
                 let pb = NSPasteboard.general
                 pb.clearContents()
                 pb.writeObjects([image])
-                self.flash("Imagen copiada")
+                self.flash("Image copied")
             }
         }
     }
 
-    // MARK: Plantillas
+    // MARK: Templates
 
     static let templates: [(String, String)] = [
         ("equation", "\\begin{equation}\n  E = mc^2\n\\end{equation}"),
         ("align", "\\begin{align}\n  a &= b + c \\\\\n  d &= e + f\n\\end{align}"),
-        ("align* (sin número)", "\\begin{align*}\n  a &= b + c \\\\\n  d &= e + f\n\\end{align*}"),
+        ("align* (unnumbered)", "\\begin{align*}\n  a &= b + c \\\\\n  d &= e + f\n\\end{align*}"),
         ("gather", "\\begin{gather}\n  a = b \\\\\n  c = d\n\\end{gather}"),
         ("cases", "f(x) = \\begin{cases}\n  1 & x > 0 \\\\\n  0 & x \\le 0\n\\end{cases}"),
-        ("matriz (pmatrix)", "\\begin{pmatrix}\n  a & b \\\\\n  c & d\n\\end{pmatrix}"),
+        ("matrix (pmatrix)", "\\begin{pmatrix}\n  a & b \\\\\n  c & d\n\\end{pmatrix}"),
         ("array", "\\begin{array}{c|cc}\n   & A & B \\\\ \\hline\n  1 & x & y \\\\\n  2 & z & w\n\\end{array}"),
-        ("tabular (se pasa a array)", "\\begin{tabular}{lcr}\n  \\hline\n  a & b & c \\\\ \\hline\n  1 & 2 & 3 \\\\\n  4 & 5 & 6 \\\\ \\hline\n\\end{tabular}")
+        ("tabular (converted to array)", "\\begin{tabular}{lcr}\n  \\hline\n  a & b & c \\\\ \\hline\n  1 & 2 & 3 \\\\\n  4 & 5 & 6 \\\\ \\hline\n\\end{tabular}")
     ]
 }
 
-// MARK: - Pestaña
+// MARK: - Tab
 
 struct FormulaEditorView: View {
     let id: UUID
@@ -149,15 +149,15 @@ struct FormulaEditorView: View {
                     store.discardIfEmpty(id)
                     store.flush()
                     onClose()
-                } label: { Label("Fórmulas", systemImage: "chevron.left") }
-                TextField("Nombre (opcional)", text: $name)
+                } label: { Label("Formulas", systemImage: "chevron.left") }
+                TextField("Name (optional)", text: $name)
                     .textFieldStyle(.roundedBorder)
             }
 
             HStack {
                 Text("LaTeX").font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                Menu("Plantilla (reemplaza el texto)") {
+                Menu("Template (replaces the text)") {
                     ForEach(FormulaModel.templates, id: \.0) { t in
                         Button(t.0) { model.source = t.1 }
                     }
@@ -184,9 +184,9 @@ struct FormulaEditorView: View {
             }
 
             HStack {
-                Button("Copiar LaTeX") { model.copyLatex() }
-                Button("Copiar imagen") { model.copyImage() }
-                Button("Copiar MathML") { model.copyMathML() }
+                Button("Copy LaTeX") { model.copyLatex() }
+                Button("Copy image") { model.copyImage() }
+                Button("Copy MathML") { model.copyMathML() }
                 Spacer()
                 if let t = model.toast {
                     Text(t).font(.caption).foregroundStyle(.secondary)
@@ -217,7 +217,7 @@ struct FormulaWebView: NSViewRepresentable {
     func updateNSView(_ nsView: WKWebView, context: Context) {}
 }
 
-// MARK: - Editor de código (texto plano, sin sustituciones automáticas)
+// MARK: - Code editor (plain text, no automatic substitutions)
 
 struct CodeEditor: NSViewRepresentable {
     @Binding var text: String

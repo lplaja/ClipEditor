@@ -2,8 +2,8 @@ import SwiftUI
 import WebKit
 import AppKit
 
-/// Genera miniaturas de las fórmulas con un WKWebView propio (fuera de pantalla),
-/// una a una, y las guarda en memoria mientras la app está abierta.
+/// Generates formula thumbnails with its own off-screen WKWebView,
+/// one at a time, and keeps them in memory while the app is open.
 @MainActor
 final class FormulaThumbs: NSObject, WKNavigationDelegate {
     static let shared = FormulaThumbs()
@@ -76,7 +76,7 @@ final class FormulaThumbs: NSObject, WKNavigationDelegate {
 
     private func render(_ src: String) async -> NSImage? {
         let res = try? await web.evaluateJavaScript("renderTeX(\(Self.js(src)))")
-        if let msg = res as? String, !msg.isEmpty { return nil }   // LaTeX con error: sin miniatura
+        if let msg = res as? String, !msg.isEmpty { return nil }   // LaTeX with an error: no thumbnail
         try? await Task.sleep(for: .milliseconds(120))
         guard let a = (try? await web.evaluateJavaScript("boxRect()")) as? [Double],
               a.count == 4, a[2] > 0, a[3] > 0 else { return nil }
@@ -89,7 +89,7 @@ final class FormulaThumbs: NSObject, WKNavigationDelegate {
     }
 }
 
-/// Miniatura de una fórmula sobre fondo blanco (KaTeX dibuja en negro).
+/// Thumbnail of a formula on a white background (KaTeX draws in black).
 struct FormulaThumb: View {
     let source: String
     @State private var image: NSImage?

@@ -1,6 +1,6 @@
 import AppKit
 
-/// Recuerda dónde dejó el cursor cada nota o fórmula (también entre sesiones).
+/// Remembers where the cursor was left in each note or formula (also across sessions).
 enum CursorMemory {
     private static let key = "cursor.positions"
 
@@ -20,7 +20,7 @@ enum CursorMemory {
         return NSRange(location: v[0], length: v[1])
     }
 
-    /// Deja el cursor donde estaba (o al principio si es nuevo) y da el foco al editor.
+    /// Puts the cursor back where it was (or at the start if new) and gives the editor focus.
     @MainActor
     static func restore(_ tv: NSTextView, id: String, saved: NSRange?) {
         DispatchQueue.main.async {

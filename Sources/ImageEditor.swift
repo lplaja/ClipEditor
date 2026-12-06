@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 import Vision
 
-// MARK: - Operaciones sobre la imagen
+// MARK: - Image operations
 
 enum ImageOps {
     private static func context(_ w: Int, _ h: Int) -> CGContext? {
@@ -48,7 +48,7 @@ enum ImageOps {
         return ctx.makeImage()
     }
 
-    /// `s` está en coordenadas normalizadas (0 a 1) con el origen arriba a la izquierda.
+    /// `s` is in normalized coordinates (0 to 1) with the origin at the top left.
     static func cropped(_ img: CGImage, normalized s: CGRect) -> CGImage? {
         let w = CGFloat(img.width), h = CGFloat(img.height)
         let r = CGRect(x: s.minX * w, y: s.minY * h, width: s.width * w, height: s.height * h)
@@ -58,11 +58,11 @@ enum ImageOps {
         return img.cropping(to: r)
     }
 
-    /// Reconoce el texto de la imagen con Vision; llama a `completion` en el hilo principal.
+    /// Recognizes the text in the image with Vision; calls `completion` on the main thread.
     static func recognizeText(_ img: CGImage, completion: @escaping (String) -> Void) {
         let request = VNRecognizeTextRequest { req, _ in
             let obs = (req.results as? [VNRecognizedTextObservation]) ?? []
-            // Vision usa origen abajo a la izquierda: de arriba abajo = maxY descendente.
+            // Vision uses a bottom-left origin: top to bottom = descending maxY.
             let lines = obs
                 .sorted { $0.boundingBox.maxY > $1.boundingBox.maxY }
                 .compactMap { $0.topCandidates(1).first?.string }
@@ -80,7 +80,7 @@ enum ImageOps {
     }
 }
 
-// MARK: - Modelo
+// MARK: - Model
 
 @MainActor
 final class ImageEditorModel: ObservableObject {
@@ -110,12 +110,12 @@ final class ImageEditorModel: ObservableObject {
     }
 }
 
-// MARK: - Vista
+// MARK: - View
 
 struct ImageEditorView: View {
     @EnvironmentObject var store: ClipboardStore
     @StateObject private var model: ImageEditorModel
-    @State private var selection: CGRect?   // normalizada sobre la imagen mostrada
+    @State private var selection: CGRect?   // normalized over the displayed image
 
     let item: ClipItem
     var onClose: () -> Void
@@ -139,30 +139,30 @@ struct ImageEditorView: View {
     var body: some View {
         VStack(spacing: 8) {
             HStack {
-                Button { onClose() } label: { Label("Atrás", systemImage: "chevron.left") }
+                Button { onClose() } label: { Label("Back", systemImage: "chevron.left") }
                 Button { model.undo(); selection = nil } label: { Image(systemName: "arrow.uturn.backward") }
                     .disabled(!model.canUndo)
-                    .help("Deshacer")
+                    .help("Undo")
                 Spacer()
-                Button("Copiar editada") { copyEdited() }
+                Button("Copy edited") { copyEdited() }
                     .keyboardShortcut(.return, modifiers: .command)
                     .buttonStyle(.borderedProminent)
             }
 
             HStack(spacing: 6) {
-                tool("rotate.left", "Girar a la izquierda") { ImageOps.rotated($0, clockwise: false) }
-                tool("rotate.right", "Girar a la derecha") { ImageOps.rotated($0, clockwise: true) }
-                tool("arrow.left.and.right.righttriangle.left.righttriangle.right", "Voltear horizontalmente") {
+                tool("rotate.left", "Rotate left") { ImageOps.rotated($0, clockwise: false) }
+                tool("rotate.right", "Rotate right") { ImageOps.rotated($0, clockwise: true) }
+                tool("arrow.left.and.right.righttriangle.left.righttriangle.right", "Flip horizontally") {
                     ImageOps.flipped($0, horizontal: true)
                 }
-                tool("arrow.up.and.down.righttriangle.up.righttriangle.down", "Voltear verticalmente") {
+                tool("arrow.up.and.down.righttriangle.up.righttriangle.down", "Flip vertically") {
                     ImageOps.flipped($0, horizontal: false)
                 }
                 Divider().frame(height: 16)
-                Button { crop() } label: { Label("Recortar", systemImage: "crop") }
+                Button { crop() } label: { Label("Crop", systemImage: "crop") }
                     .disabled(selection == nil)
-                    .help("Arrastra sobre la imagen para elegir qué conservar")
-                Menu("Tamaño") {
+                    .help("Drag over the image to choose what to keep")
+                Menu("Size") {
                     ForEach([25, 50, 75, 150, 200], id: \.self) { p in
                         Button("\(p) %") {
                             model.apply { ImageOps.resized($0, factor: Double(p) / 100) }
@@ -172,9 +172,9 @@ struct ImageEditorView: View {
                 }
                 .fixedSize()
                 Spacer()
-                Button { extractText() } label: { Label("Extraer texto", systemImage: "text.viewfinder") }
+                Button { extractText() } label: { Label("Extract text", systemImage: "text.viewfinder") }
                     .disabled(model.busy || model.image == nil)
-                    .help("Lee el texto de la imagen y lo añade al historial")
+                    .help("Reads the text in the image and adds it to the history")
             }
             .controlSize(.small)
 
@@ -185,11 +185,11 @@ struct ImageEditorView: View {
                     .overlay(RoundedRectangle(cornerRadius: 6).stroke(.quaternary))
             } else {
                 Spacer()
-                Text("No se puede abrir la imagen").foregroundStyle(.secondary)
+                Text("Can't open the image").foregroundStyle(.secondary)
                 Spacer()
             }
 
-            Text(model.busy ? "Leyendo texto…" : sizeLabel)
+            Text(model.busy ? "Reading text…" : sizeLabel)
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding(10)
@@ -212,7 +212,7 @@ struct ImageEditorView: View {
 
     private func copyEdited() {
         guard let png = model.pngData() else {
-            onNotice("No se pudo generar la imagen")
+            onNotice("Couldn't generate the image")
             return
         }
         store.saveEditedImage(item.id, png: png)
@@ -226,17 +226,17 @@ struct ImageEditorView: View {
             model.busy = false
             let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
             if clean.isEmpty {
-                onNotice("No se encontró texto en la imagen")
+                onNotice("No text found in the image")
             } else {
                 store.addText(clean)
-                onNotice("Texto extraído y añadido al historial")
+                onNotice("Text extracted and added to the history")
                 onClose()
             }
         }
     }
 }
 
-// MARK: - Vista previa con selección de recorte
+// MARK: - Preview with crop selection
 
 struct CropPreview: View {
     let image: CGImage

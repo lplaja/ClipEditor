@@ -7,9 +7,9 @@ struct ClipItem: Identifiable, Codable, Equatable {
     var date = Date()
     var pinned = false
     var kind: Kind
-    var text: String = ""        // texto plano (también sirve para buscar)
-    var rtf: Data? = nil         // formato enriquecido, si lo había
-    var imageData: Data? = nil   // PNG, solo para imágenes
+    var text: String = ""        // plain text (also used for searching)
+    var rtf: Data? = nil         // rich text, if there was any
+    var imageData: Data? = nil   // PNG, images only
 }
 
 enum RichText {

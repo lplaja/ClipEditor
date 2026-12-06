@@ -1,74 +1,74 @@
 # ClipEditor
 
-Historial del portapapeles editable para la barra de menú de macOS, con un editor de fórmulas LaTeX y un bloc de notas.
+An editable clipboard history for the macOS menu bar, with a LaTeX formula editor and a notepad.
 
-## Qué hace
+## What it does
 
-**Historial**
-- Guarda las últimas 59 copias (texto con formato e imágenes), sin duplicados.
-- Cada copia se puede copiar de nuevo o pegar directamente en la aplicación anterior (botones Copiar y Pegar). Un clic solo la despliega.
-- Editor de texto con formato y deshacer/rehacer, con transformaciones de un clic: unir líneas, mayúsculas, minúsculas, tipo título, quitar formato, limpiar espacios y quitar líneas vacías.
-- Editor de imágenes: girar, voltear, recortar, cambiar de tamaño y extraer el texto (OCR).
-- Fijar copias para que no se borren.
+**History**
+- Keeps the last 59 copies (formatted text and images), without duplicates.
+- Each copy can be copied again or pasted straight into the previous app (Copy and Paste buttons). A single click just expands it.
+- Rich text editor with undo/redo and one-click transformations: join lines, uppercase, lowercase, title case, remove formatting, clean up spaces and remove empty lines.
+- Image editor: rotate, flip, crop, resize and extract text (OCR).
+- Pin copies so they are not deleted.
 
-**Fórmulas**
-- Editor LaTeX con vista previa en directo (KaTeX, sin conexión a internet).
-- Entornos equation, align, gather, cases, array, matrices y similares. `tabular` y `eqnarray` se convierten solos a `array`.
-- Lista de fórmulas con miniatura, búsqueda y fijado.
-- Copiar como LaTeX, imagen (PNG) o MathML.
+**Formulas**
+- LaTeX editor with live preview (KaTeX, works offline).
+- Equation, align, gather, cases, array, matrices and similar environments. `tabular` and `eqnarray` are converted to `array` automatically.
+- Formula list with thumbnails, search and pinning.
+- Copy as LaTeX, image (PNG) or MathML.
 
-**Notas**
-- Varias notas con texto enriquecido, lista, búsqueda y guardado automático.
-- Fijar y copiar al portapapeles desde la lista.
+**Notes**
+- Multiple rich text notes with lists, search and automatic saving.
+- Pin notes and copy them to the clipboard from the list.
 
 **General**
-- Todo se conserva al cerrar y reabrir la aplicación.
-- Opción de abrir al iniciar sesión.
-- No usa red, no hay cuentas ni telemetría.
+- Everything is kept when you quit and reopen the app.
+- Option to open at login.
+- No network use, no accounts, no telemetry.
 
-## Requisitos
+## Requirements
 
-macOS 13 (Ventura) o posterior.
+macOS 13 (Ventura) or later.
 
-## Instalar
+## Install
 
-### Opción 1: descargar la aplicación
+### Option 1: download the app
 
-1. En la sección [Releases](../../releases) descarga `ClipEditor-universal.zip` (sirve para Mac con Apple Silicon e Intel).
-2. Descomprime y arrastra `ClipEditor.app` a la carpeta Aplicaciones.
-3. La aplicación no está notarizada por Apple, así que macOS la bloqueará la primera vez. Para abrirla: Ajustes del Sistema, Privacidad y seguridad, y pulsa "Abrir igualmente" junto al aviso de ClipEditor. Como alternativa, en Terminal:
+1. From the [Releases](../../releases) section, download `ClipEditor-universal.zip` (works on both Apple Silicon and Intel Macs).
+2. Unzip it and drag `ClipEditor.app` to the Applications folder.
+3. The app is not notarized by Apple, so macOS will block it the first time. To open it: System Settings, Privacy & Security, and click "Open Anyway" next to the ClipEditor notice. Alternatively, in Terminal:
 
        xattr -dr com.apple.quarantine /Applications/ClipEditor.app
 
-### Opción 2: compilarla tú
+### Option 2: build it yourself
 
-Necesitas las herramientas de línea de comandos de Xcode (`xcode-select --install`). No hace falta abrir Xcode.
+You need the Xcode command line tools (`xcode-select --install`). You do not need to open Xcode.
 
     git clone https://github.com/lplaja/ClipEditor.git
     cd ClipEditor
     ./build.sh
 
-Crea `ClipEditor.app` y la abre. Con `./build.sh --universal` genera además `ClipEditor-universal.zip`.
+This creates `ClipEditor.app` and opens it. With `./build.sh --universal` it also creates `ClipEditor-universal.zip`. You can also double-click `Build.command`.
 
-## Permisos
+## Permissions
 
-- **Accesibilidad**: solo para el botón Pegar, que simula Cmd+V en la aplicación anterior. Si no lo concedes, el resto funciona igual.
-- **Portapapeles**: si macOS pregunta si permites que ClipEditor lea el portapapeles de otras aplicaciones, elige "Permitir siempre".
+- **Accessibility**: only for the Paste button, which simulates Cmd+V in the previous app. If you do not grant it, everything else works the same.
+- **Pasteboard**: if macOS asks whether to allow ClipEditor to read the pasteboard from other apps, choose "Always Allow".
 
-## Privacidad
+## Privacy
 
-El historial se guarda en disco, sin cifrar, en `~/Library/Application Support/ClipEditor/`. Contiene lo que hayas copiado, así que ten esto en cuenta si copias información delicada. ClipEditor ignora lo que los gestores de contraseñas marcan como oculto o temporal. Puedes vaciar el historial con "Borrar no fijados" o borrando esa carpeta.
+The history is stored on disk, unencrypted, in `~/Library/Application Support/ClipEditor/`. It contains whatever you have copied, so keep that in mind if you copy sensitive information. ClipEditor ignores what password managers mark as hidden or transient. You can empty the history with "Delete unpinned" or by deleting that folder.
 
-## Créditos
+## Credits
 
-Hecho por lplaja con ayuda de Claude (vibe coded). Las fórmulas se dibujan con [KaTeX](https://katex.org) (licencia MIT, ver `THIRD_PARTY_NOTICES.md`).
+Made by lplaja with the help of Claude (vibe coded). Formulas are rendered with [KaTeX](https://katex.org) (MIT license, see `THIRD_PARTY_NOTICES.md`).
 
-## Apoyo
+## Support
 
-Si ClipEditor te resulta útil, puedes invitarme a un café. Es totalmente voluntario.
+If you find ClipEditor useful, you can buy me a coffee. It is completely voluntary.
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/lplaja)
 
-## Licencia
+## License
 
 [MIT](LICENSE)

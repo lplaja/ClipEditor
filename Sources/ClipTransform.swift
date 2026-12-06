@@ -1,23 +1,23 @@
 import AppKit
 
 enum ClipTransform: String, CaseIterable, Identifiable {
-    case unirLineas, mayusculas, minusculas, titulo, sinFormato, espacios, sinVacias
+    case joinLines, uppercase, lowercase, titleCase, plainText, cleanSpaces, removeEmptyLines
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .unirLineas: return "Unir líneas"
-        case .mayusculas: return "MAYÚSCULAS"
-        case .minusculas: return "minúsculas"
-        case .titulo:     return "Tipo Título"
-        case .sinFormato: return "Quitar formato"
-        case .espacios:   return "Limpiar espacios"
-        case .sinVacias:  return "Quitar líneas vacías"
+        case .joinLines: return "Join lines"
+        case .uppercase: return "UPPERCASE"
+        case .lowercase: return "lowercase"
+        case .titleCase:     return "Title Case"
+        case .plainText: return "Remove formatting"
+        case .cleanSpaces:   return "Clean up spaces"
+        case .removeEmptyLines:  return "Remove empty lines"
         }
     }
 
-    /// Devuelve el texto transformado conservando el formato (salvo en "Quitar formato").
+    /// Returns the transformed text, keeping the formatting (except for "Remove formatting").
     func apply(to input: NSAttributedString) -> NSAttributedString {
         let ms = NSMutableAttributedString(attributedString: input)
 
@@ -28,23 +28,23 @@ enum ClipTransform: String, CaseIterable, Identifiable {
         }
 
         switch self {
-        case .unirLineas:
-            // Palabras partidas con guion al final de línea (típico de PDFs) y saltos de línea.
+        case .joinLines:
+            // Words split with a hyphen at the end of a line (typical of PDFs) and line breaks.
             regex("(\\w)-[ \\t]*[\\r\\n]+[ \\t]*(\\w)", "$1$2")
             regex("[ \\t]*[\\r\\n]+[ \\t]*", " ")
-        case .mayusculas:
+        case .uppercase:
             mapRuns(ms) { $0.uppercased() }
-        case .minusculas:
+        case .lowercase:
             mapRuns(ms) { $0.lowercased() }
-        case .titulo:
+        case .titleCase:
             mapRuns(ms) { $0.localizedCapitalized }
-        case .sinFormato:
+        case .plainText:
             return NSAttributedString(string: input.string, attributes: RichText.baseAttributes)
-        case .espacios:
+        case .cleanSpaces:
             regex("[ \\t]{2,}", " ")
             regex("[ \\t]+(?=[\\r\\n])", "")
             trimEnds(ms)
-        case .sinVacias:
+        case .removeEmptyLines:
             regex("[\\r\\n]([ \\t]*[\\r\\n])+", "\n")
         }
         return ms

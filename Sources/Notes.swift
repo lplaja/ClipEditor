@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-// MARK: - Modelo de datos
+// MARK: - Data model
 
 struct Note: Identifiable, Equatable {
     let id: UUID
@@ -14,23 +14,23 @@ struct Note: Identifiable, Equatable {
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
     }
-    var title: String { lines.first ?? "Nota vacía" }
+    var title: String { lines.first ?? "Empty note" }
     var snippet: String { lines.dropFirst().first ?? "" }
     var isBlank: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 }
 
-// MARK: - Almacén: un fichero .rtf por nota
+// MARK: - Store: one .rtf file per note
 
 @MainActor
 final class NotesStore: ObservableObject {
     static let shared = NotesStore()
 
     @Published private(set) var notes: [Note] = []
-    /// Notas fijadas: salen arriba y no las borra "Borrar no fijados".
+    /// Pinned notes: shown first and not removed by "Delete unpinned".
     @Published private(set) var pinned: Set<UUID> = [] {
         didSet { UserDefaults.standard.set(pinned.map(\.uuidString), forKey: "notes.pinned") }
     }
-    /// Nota que está abierta en el editor; se recuerda entre pestañas y entre sesiones.
+    /// Note open in the editor; remembered across tabs and sessions.
     @Published var openID: UUID? {
         didSet { UserDefaults.standard.set(openID?.uuidString, forKey: "notes.openID") }
     }
@@ -67,7 +67,7 @@ final class NotesStore: ObservableObject {
         notes = result.sorted { $0.modified > $1.modified }
     }
 
-    /// Crea una nota vacía y devuelve su id.
+    /// Creates an empty note and returns its id.
     func newNote() -> UUID {
         let id = UUID()
         let empty = NSAttributedString(string: "", attributes: RichText.baseAttributes)
@@ -87,7 +87,7 @@ final class NotesStore: ObservableObject {
         return a
     }
 
-    /// Copia la nota (texto y formato) al portapapeles.
+    /// Copies the note (text and formatting) to the pasteboard.
     func copyToPasteboard(_ id: UUID) {
         let a = attributed(for: id)
         let pb = NSPasteboard.general
@@ -99,7 +99,7 @@ final class NotesStore: ObservableObject {
     func update(_ id: UUID, attributed: NSAttributedString) {
         guard let i = notes.firstIndex(where: { $0.id == id }),
               let data = RichText.rtf(from: attributed) else { return }
-        // Si no hay cambios reales, no tocamos nada (no cambia el orden por fecha).
+        // If nothing really changed, do nothing (the date order stays the same).
         if notes[i].rtf == data { return }
         notes[i].rtf = data
         notes[i].text = attributed.string
@@ -128,7 +128,7 @@ final class NotesStore: ObservableObject {
     }
 }
 
-// MARK: - Pestaña
+// MARK: - Tab
 
 struct NotesTab: View {
     @ObservedObject private var store = NotesStore.shared
@@ -153,17 +153,17 @@ struct NotesTab: View {
     private var list: some View {
         VStack(spacing: 0) {
             HStack {
-                TextField("Buscar en las notas…", text: $query)
+                TextField("Search notes…", text: $query)
                     .textFieldStyle(.roundedBorder)
-                Button { store.openID = store.newNote() } label: { Label("Nueva", systemImage: "plus") }
-                    .help("Crear una nota nueva")
+                Button { store.openID = store.newNote() } label: { Label("New", systemImage: "plus") }
+                    .help("Create a new note")
             }
             .padding(8)
             Divider()
 
             if visible.isEmpty {
                 Spacer()
-                Text(store.notes.isEmpty ? "Aún no hay notas" : "Sin resultados")
+                Text(store.notes.isEmpty ? "No notes yet" : "No results")
                     .foregroundStyle(.secondary)
                 Spacer()
             } else {
@@ -196,7 +196,7 @@ struct NotesTab: View {
                                 }
                                 .buttonStyle(.borderless)
                                 .foregroundStyle(.primary)
-                                .help(store.pinned.contains(note.id) ? "Quitar de fijadas" : "Fijar")
+                                .help(store.pinned.contains(note.id) ? "Unpin" : "Pin")
 
                                 Button {
                                     store.copyToPasteboard(note.id)
@@ -210,12 +210,12 @@ struct NotesTab: View {
                                 }
                                 .buttonStyle(.borderless)
                                 .foregroundStyle(.primary)
-                                .help("Copiar la nota al portapapeles")
+                                .help("Copy the note to the clipboard")
 
                                 Button { store.delete(note.id) } label: { Image(systemName: "trash") }
                                     .buttonStyle(.borderless)
                                     .foregroundStyle(.primary)
-                                    .help("Borrar nota")
+                                    .help("Delete note")
                             }
                             .padding(.horizontal, 10)
                             .padding(.vertical, 8)
@@ -229,7 +229,7 @@ struct NotesTab: View {
     }
 }
 
-// MARK: - Editor de una nota (se guarda solo)
+// MARK: - Note editor (saves automatically)
 
 struct NoteEditorView: View {
     let id: UUID
@@ -251,7 +251,7 @@ struct NoteEditorView: View {
         saveTask?.cancel()
         let a = controller.currentIfAvailable() ?? initial
         if a.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            store.delete(id)          // una nota vacía no se conserva
+            store.delete(id)          // an empty note is not kept
         } else {
             store.update(id, attributed: a)
         }
@@ -268,20 +268,20 @@ struct NoteEditorView: View {
     var body: some View {
         VStack(spacing: 8) {
             HStack(spacing: 6) {
-                Button { saveNow(); onClose() } label: { Label("Notas", systemImage: "chevron.left") }
+                Button { saveNow(); onClose() } label: { Label("Notes", systemImage: "chevron.left") }
                 Button { controller.undo() } label: { Image(systemName: "arrow.uturn.backward") }
-                    .help("Deshacer (Cmd+Z)")
+                    .help("Undo (Cmd+Z)")
                 Button { controller.redo() } label: { Image(systemName: "arrow.uturn.forward") }
-                    .help("Rehacer (Mayús+Cmd+Z)")
+                    .help("Redo (Shift+Cmd+Z)")
                 Spacer()
                 Button { controller.toggleTrait(.boldFontMask) } label: { Image(systemName: "bold") }
-                    .help("Negrita")
+                    .help("Bold")
                 Button { controller.toggleTrait(.italicFontMask) } label: { Image(systemName: "italic") }
-                    .help("Cursiva")
+                    .help("Italic")
                 Button { controller.toggleUnderline() } label: { Image(systemName: "underline") }
-                    .help("Subrayado")
+                    .help("Underline")
                 Button { controller.bulletList() } label: { Image(systemName: "list.bullet") }
-                    .help("Lista con viñetas (sobre la selección o la línea actual)")
+                    .help("Bulleted list (on the selection or the current line)")
             }
 
             RichTextEditor(initial: initial, controller: controller, cursorKey: "note.\(id.uuidString)")
@@ -289,7 +289,7 @@ struct NoteEditorView: View {
                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(.quaternary))
 
             HStack(spacing: 6) {
-                Menu("Transformar") {
+                Menu("Transform") {
                     ForEach(ClipTransform.allCases) { t in
                         Button(t.title) { controller.apply(t) }
                     }
@@ -297,9 +297,9 @@ struct NoteEditorView: View {
                 .fixedSize()
                 Spacer()
                 if copiedNotice {
-                    Text("Copiada al portapapeles").font(.caption).foregroundStyle(.secondary)
+                    Text("Copied to the clipboard").font(.caption).foregroundStyle(.secondary)
                 }
-                Button("Copiar nota") {
+                Button("Copy note") {
                     let a = controller.current()
                     let pb = NSPasteboard.general
                     pb.clearContents()
@@ -316,7 +316,7 @@ struct NoteEditorView: View {
                     store.delete(id)
                     onClose()
                 } label: { Image(systemName: "trash") }
-                    .help("Borrar nota")
+                    .help("Delete note")
             }
             .controlSize(.small)
         }

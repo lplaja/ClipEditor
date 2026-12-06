@@ -1,22 +1,22 @@
 import SwiftUI
 import AppKit
 
-// MARK: - Pantalla principal
+// MARK: - Main screen
 
 struct ContentView: View {
     @EnvironmentObject var store: ClipboardStore
     @State private var query = ""
     @State private var editingID: UUID?
-    @AppStorage("lastTab") private var tab: Tab = .historial
+    @AppStorage("lastTab") private var tab: Tab = .history
     @State private var toast: String?
     @State private var launchAtLogin = AutoStart.isEnabled
     @State private var confirmingClear = false
     @ObservedObject private var notesStore = NotesStore.shared
     @ObservedObject private var formulasStore = FormulasStore.shared
 
-    enum Tab: String { case historial, formulas, notas }
+    enum Tab: String { case history, formulas, notes }
 
-    /// Muestra un aviso un momento y, si se pide, cierra el panel después.
+    /// Shows a notice for a moment and, if asked, closes the panel afterwards.
     private func flash(_ text: String, close: Bool = false, seconds: Double = 0.9) {
         withAnimation { toast = text }
         Task {
@@ -28,7 +28,7 @@ struct ContentView: View {
 
     private func copyItem(_ id: UUID) {
         store.copyBack(id)
-        flash("Copiado al portapapeles", close: true)
+        flash("Copied to clipboard", close: true)
     }
 
     private func pasteItem(_ id: UUID) {
@@ -37,7 +37,7 @@ struct ContentView: View {
             NSApp.keyWindow?.close()
             Paster.pasteIntoPreviousApp()
         } else {
-            flash("Copiado. Para pegar solo, da permiso de Accesibilidad a ClipEditor", seconds: 3.5)
+            flash("Copied. To paste directly, allow ClipEditor in Accessibility settings", seconds: 3.5)
         }
     }
 
@@ -50,7 +50,7 @@ struct ContentView: View {
                                         onClose: { editingID = nil },
                                         onCopied: {
                                             editingID = nil
-                                            flash("Copiado al portapapeles", close: true)
+                                            flash("Copied to clipboard", close: true)
                                         },
                                         onNotice: { flash($0, seconds: 1.8) })
                     } else {
@@ -58,7 +58,7 @@ struct ContentView: View {
                                    onClose: { editingID = nil },
                                    onCopied: {
                                        editingID = nil
-                                       flash("Copiado al portapapeles", close: true)
+                                       flash("Copied to clipboard", close: true)
                                    })
                     }
                 }
@@ -66,25 +66,25 @@ struct ContentView: View {
             } else {
                 HStack(spacing: 8) {
                     Picker("", selection: $tab) {
-                        Text("Historial").tag(Tab.historial)
-                        Text("Fórmulas").tag(Tab.formulas)
-                        Text("Notas").tag(Tab.notas)
+                        Text("History").tag(Tab.history)
+                        Text("Formulas").tag(Tab.formulas)
+                        Text("Notes").tag(Tab.notes)
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
                     Button { About.show() } label: { Image(systemName: "info.circle") }
                         .buttonStyle(.borderless)
                         .foregroundStyle(.primary)
-                        .help("Acerca de ClipEditor")
+                        .help("About ClipEditor")
                 }
                 .padding(8)
                 Divider()
 
                 Group {
                     switch tab {
-                    case .historial: listView
+                    case .history: listView
                     case .formulas:  FormulaTab()
-                    case .notas:     NotesTab()
+                    case .notes:     NotesTab()
                     }
                 }
                 .frame(maxHeight: .infinity)
@@ -122,14 +122,14 @@ struct ContentView: View {
 
     private var listView: some View {
         VStack(spacing: 0) {
-            TextField("Buscar…", text: $query)
+            TextField("Search…", text: $query)
                 .textFieldStyle(.roundedBorder)
                 .padding(8)
             Divider()
 
             if visible.isEmpty {
                 Spacer()
-                Text("Nada copiado todavía").foregroundStyle(.secondary)
+                Text("Nothing copied yet").foregroundStyle(.secondary)
                 Spacer()
             } else {
                 ScrollView {
@@ -153,13 +153,13 @@ struct ContentView: View {
         }
     }
 
-    // MARK: Pie común (Historial, Fórmulas y Notas)
+    // MARK: Common footer (History, Formulas and Notes)
 
     private var showFooter: Bool {
         switch tab {
-        case .historial:
+        case .history:
             return true
-        case .notas:
+        case .notes:
             if let id = notesStore.openID, notesStore.notes.contains(where: { $0.id == id }) { return false }
             return true
         case .formulas:
@@ -170,13 +170,13 @@ struct ContentView: View {
 
     private var countLabel: String {
         switch tab {
-        case .historial: return "\(store.items.count)/\(ClipboardStore.maxItems)"
-        case .notas:     return "\(notesStore.notes.count) notas"
-        case .formulas:  return "\(formulasStore.formulas.count) fórmulas"
+        case .history: return "\(store.items.count)/\(ClipboardStore.maxItems)"
+        case .notes:     return "\(notesStore.notes.count) notes"
+        case .formulas:  return "\(formulasStore.formulas.count) formulas"
         }
     }
 
-    /// En las tres pestañas pide pulsar dos veces (no se puede deshacer).
+    /// In all three tabs it asks for a second press (it cannot be undone).
     private func clearUnpinned() {
         guard confirmingClear else {
             confirmingClear = true
@@ -188,8 +188,8 @@ struct ContentView: View {
         }
         confirmingClear = false
         switch tab {
-        case .historial: store.clearUnpinned()
-        case .notas:     notesStore.deleteUnpinned()
+        case .history: store.clearUnpinned()
+        case .notes:     notesStore.deleteUnpinned()
         case .formulas:  formulasStore.deleteUnpinned()
         }
     }
@@ -199,7 +199,7 @@ struct ContentView: View {
             Text(countLabel)
                 .font(.caption).foregroundStyle(.secondary)
             Spacer()
-            Toggle("Abrir al iniciar sesión", isOn: Binding(
+            Toggle("Open at login", isOn: Binding(
                 get: { launchAtLogin },
                 set: { on in
                     do {
@@ -207,15 +207,15 @@ struct ContentView: View {
                         launchAtLogin = on
                     } catch {
                         launchAtLogin = AutoStart.isEnabled
-                        flash("No se pudo cambiar el arranque", seconds: 1.5)
+                        flash("Couldn't change the login setting", seconds: 1.5)
                     }
                 }))
                 .toggleStyle(.checkbox)
                 .font(.caption)
-            Button(confirmingClear ? "¿Seguro? Pulsa otra vez" : "Borrar no fijados") {
+            Button(confirmingClear ? "Sure? Press again" : "Delete unpinned") {
                 clearUnpinned()
             }
-            Button("Salir") {
+            Button("Quit") {
                 store.saveNow()
                 FormulasStore.shared.flush()
                 NSApp.terminate(nil)
@@ -227,7 +227,7 @@ struct ContentView: View {
     }
 }
 
-// MARK: - Fila
+// MARK: - Row
 
 struct ClipRow: View {
     @EnvironmentObject var store: ClipboardStore
@@ -246,7 +246,7 @@ struct ClipRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            // Un clic en el contenido solo lo amplía o lo reduce; no copia nada.
+            // A click on the content only expands or collapses it; it copies nothing.
             Button {
                 withAnimation(.easeInOut(duration: 0.15)) { expanded.toggle() }
             } label: {
@@ -259,34 +259,34 @@ struct ClipRow: View {
             .buttonStyle(.plain)
 
             HStack(spacing: 6) {
-                Button(action: onCopy) { Label("Copiar", systemImage: "doc.on.doc") }
+                Button(action: onCopy) { Label("Copy", systemImage: "doc.on.doc") }
                     .buttonStyle(.bordered)
-                    .help("Copiar al portapapeles")
-                Button(action: onPaste) { Label("Pegar", systemImage: "arrow.down.doc") }
+                    .help("Copy to clipboard")
+                Button(action: onPaste) { Label("Paste", systemImage: "arrow.down.doc") }
                     .buttonStyle(.bordered)
-                    .help("Pegar directamente en la app que tenías abierta")
+                    .help("Paste directly into the app you were using")
                 Spacer()
-                // .primary = blanco en modo oscuro y negro en modo claro
+                // .primary = white in dark mode, black in light mode
                 if looksLikeLaTeX {
                     Button(action: onFormula) { Image(systemName: "function") }
                         .buttonStyle(.borderless)
                         .foregroundStyle(.primary)
-                        .help("Ver como fórmula")
+                        .help("View as formula")
                 }
                 Button(action: onEdit) { Image(systemName: "pencil") }
                     .buttonStyle(.borderless)
                     .foregroundStyle(.primary)
-                    .help("Editar")
+                    .help("Edit")
                 Button { store.togglePin(item.id) } label: {
                     Image(systemName: item.pinned ? "pin.fill" : "pin")
                 }
                 .buttonStyle(.borderless)
                 .foregroundStyle(.primary)
-                .help(item.pinned ? "Quitar de fijados" : "Fijar")
+                .help(item.pinned ? "Unpin" : "Pin")
                 Button { store.delete(item.id) } label: { Image(systemName: "trash") }
                     .buttonStyle(.borderless)
                     .foregroundStyle(.primary)
-                    .help("Borrar")
+                    .help("Delete")
             }
             .controlSize(.small)
         }
@@ -309,13 +309,13 @@ struct ClipRow: View {
                     .scaledToFit()
                     .frame(maxHeight: expanded ? 240 : 60)
             } else {
-                Text("Imagen")
+                Text("Image")
             }
         }
     }
 }
 
-// MARK: - Editor de texto
+// MARK: - Text editor
 
 struct EditorView: View {
     @EnvironmentObject var store: ClipboardStore
@@ -327,13 +327,13 @@ struct EditorView: View {
     var body: some View {
         VStack(spacing: 8) {
             HStack {
-                Button { onClose() } label: { Label("Atrás", systemImage: "chevron.left") }
+                Button { onClose() } label: { Label("Back", systemImage: "chevron.left") }
                 Button { controller.undo() } label: { Image(systemName: "arrow.uturn.backward") }
-                    .help("Deshacer (Cmd+Z)")
+                    .help("Undo (Cmd+Z)")
                 Button { controller.redo() } label: { Image(systemName: "arrow.uturn.forward") }
-                    .help("Rehacer (Mayús+Cmd+Z)")
+                    .help("Redo (Shift+Cmd+Z)")
                 Spacer()
-                Button("Copiar editado") {
+                Button("Copy edited") {
                     store.saveEdited(item.id, attributed: controller.current())
                     onCopied()
                 }
@@ -345,7 +345,7 @@ struct EditorView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 6))
                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(.quaternary))
 
-            Text("Transformaciones (sobre la selección, o sobre todo si no hay)")
+            Text("Transformations (on the selection, or on everything if nothing is selected)")
                 .font(.caption).foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -363,11 +363,11 @@ struct EditorView: View {
 @MainActor
 final class EditorController: ObservableObject {
     weak var textView: NSTextView?
-    /// Propio, para que deshacer funcione aunque el panel de la barra de menú no tenga uno.
+    /// Our own, so undo works even though the menu bar panel does not have one.
     let undoManager = UndoManager()
-    /// Se llama cada vez que cambia el texto (para guardar solo).
+    /// Called every time the text changes (to save automatically).
     var onChange: (() -> Void)?
-    /// Última copia del texto, por si la vista ya no existe cuando hay que guardar.
+    /// Last copy of the text, in case the view no longer exists when saving.
     var snapshot: NSAttributedString?
 
     func undo() { undoManager.undo() }
@@ -424,7 +424,7 @@ final class EditorController: ObservableObject {
         tv.didChangeText()
     }
 
-    /// Pone o quita "• " al principio de las líneas de la selección (o de la línea actual).
+    /// Adds or removes "• " at the start of the selected lines (or the current line).
     func bulletList() {
         guard let tv = textView, let storage = tv.textStorage else { return }
         let ns = storage.string as NSString
@@ -451,7 +451,7 @@ final class EditorController: ObservableObject {
         let result = t.apply(to: storage.attributedSubstring(from: range))
         if tv.shouldChangeText(in: range, replacementString: result.string) {
             storage.replaceCharacters(in: range, with: result)
-            tv.didChangeText()   // registra el cambio para deshacer con Cmd+Z
+            tv.didChangeText()   // registers the change so Cmd+Z can undo it
         }
     }
 }
@@ -459,7 +459,7 @@ final class EditorController: ObservableObject {
 struct RichTextEditor: NSViewRepresentable {
     let initial: NSAttributedString
     let controller: EditorController
-    /// Si se da, se recuerda y restaura la posición del cursor (y se da el foco al abrir).
+    /// If given, the cursor position is remembered and restored (and the editor gets focus on open).
     var cursorKey: String? = nil
 
     func makeCoordinator() -> Coordinator { Coordinator(controller, cursorKey: cursorKey) }
@@ -491,7 +491,7 @@ struct RichTextEditor: NSViewRepresentable {
         tv.allowsUndo = true
         tv.importsGraphics = false
         tv.textContainerInset = NSSize(width: 6, height: 6)
-        // Fondo claro fijo: el texto copiado de webs suele traer color negro.
+        // Fixed light background: text copied from the web often comes in black.
         tv.appearance = NSAppearance(named: .aqua)
         tv.drawsBackground = true
         tv.backgroundColor = .white
@@ -509,7 +509,7 @@ struct RichTextEditor: NSViewRepresentable {
     func updateNSView(_ nsView: NSScrollView, context: Context) {}
 }
 
-// MARK: - Atajos de edición (una app de barra de menú no tiene menú Edición)
+// MARK: - Editing shortcuts (a menu bar app has no Edit menu)
 
 @MainActor
 enum EditShortcuts {
@@ -537,10 +537,10 @@ enum EditShortcuts {
     }
 }
 
-// MARK: - Acerca de
+// MARK: - About
 
 enum About {
-    /// Botón amarillo con taza y "Buy me a coffee".
+    /// Yellow button with a cup and "Buy me a coffee".
     private static func coffeeButtonImage() -> NSImage {
         let size = NSSize(width: 170, height: 34)
         return NSImage(size: size, flipped: false) { rect in
@@ -575,7 +575,7 @@ enum About {
 
     @MainActor
     static func show() {
-        let text = "Vibe coded by lplaja using Claude\nFórmulas con KaTeX (licencia MIT)\n\n\u{FFFC}"
+        let text = "Vibe coded by lplaja using Claude\nFormulas with KaTeX (MIT license)\n\n\u{FFFC}"
         let credits = NSMutableAttributedString(string: text)
         let para = NSMutableParagraphStyle()
         para.alignment = .center
@@ -584,7 +584,7 @@ enum About {
             .font: NSFont.systemFont(ofSize: 11),
             .foregroundColor: NSColor.labelColor
         ], range: NSRange(location: 0, length: credits.length))
-        // Botón "Buy me a coffee" dibujado en código (sin red); el carácter \u{FFFC} lo aloja.
+        // "Buy me a coffee" button drawn in code (no network); the \u{FFFC} character hosts it.
         let coffeeRange = (text as NSString).range(of: "\u{FFFC}")
         if coffeeRange.location != NSNotFound {
             let att = NSTextAttachment()

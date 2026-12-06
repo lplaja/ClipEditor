@@ -1,11 +1,11 @@
-# Componentes de terceros
+# Third-party components
 
 ## KaTeX 0.19.1
 
-ClipEditor incrusta KaTeX (código y fuentes) en `Sources/formula.html` para dibujar las
-fórmulas sin conexión a internet. https://katex.org
+ClipEditor embeds KaTeX (code and fonts) in `Sources/formula.html` to render
+formulas without an internet connection. https://katex.org
 
-KaTeX se distribuye con licencia MIT.
+KaTeX is distributed under the MIT license.
 
 Copyright (c) 2013-2020 Khan Academy and other contributors
 

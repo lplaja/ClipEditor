@@ -1,13 +1,13 @@
 import AppKit
 import ApplicationServices
 
-/// Pega en la app que tenías abierta antes de abrir el panel (Cmd+V simulado).
-/// Necesita el permiso de Accesibilidad en Ajustes del Sistema > Privacidad y seguridad.
+/// Pastes into the app that was active before the panel opened (simulated Cmd+V).
+/// Needs the Accessibility permission in System Settings > Privacy & Security.
 enum Paster {
     nonisolated(unsafe) private static var lastApp: NSRunningApplication?
     nonisolated(unsafe) private static var observer: NSObjectProtocol?
 
-    /// Recuerda cuál fue la última app (que no sea esta) que estuvo en primer plano.
+    /// Remembers the last app (other than this one) that was in the foreground.
     static func startTracking() {
         guard observer == nil else { return }
         let me = Bundle.main.bundleIdentifier
@@ -36,7 +36,7 @@ enum Paster {
 
     private static func sendCommandV() {
         let src = CGEventSource(stateID: .combinedSessionState)
-        let vKey: CGKeyCode = 9   // tecla V
+        let vKey: CGKeyCode = 9   // V key
         let down = CGEvent(keyboardEventSource: src, virtualKey: vKey, keyDown: true)
         let up = CGEvent(keyboardEventSource: src, virtualKey: vKey, keyDown: false)
         down?.flags = .maskCommand

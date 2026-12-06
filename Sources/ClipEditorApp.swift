@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct ClipEditorApp: App {
-    // Se crea al arrancar la app (no al abrir el menú) para no perder copias.
+    // Created when the app launches (not when the menu opens) so no copies are missed.
     private let store = ClipboardStore.shared
 
     init() {
