@@ -540,9 +540,42 @@ enum EditShortcuts {
 // MARK: - Acerca de
 
 enum About {
+    /// Botón amarillo con taza y "Buy me a coffee".
+    private static func coffeeButtonImage() -> NSImage {
+        let size = NSSize(width: 170, height: 34)
+        return NSImage(size: size, flipped: false) { rect in
+            let path = NSBezierPath(roundedRect: rect.insetBy(dx: 1, dy: 1), xRadius: 8, yRadius: 8)
+            NSColor(srgbRed: 1.0, green: 0.867, blue: 0.0, alpha: 1).setFill()
+            path.fill()
+            NSColor.black.setStroke()
+            path.lineWidth = 1.5
+            path.stroke()
+            let attrs: [NSAttributedString.Key: Any] = [
+                .font: NSFont.systemFont(ofSize: 13, weight: .semibold),
+                .foregroundColor: NSColor.black
+            ]
+            let str = NSAttributedString(string: "Buy me a coffee", attributes: attrs)
+            var x: CGFloat = 12
+            if let cup = NSImage(systemSymbolName: "cup.and.saucer.fill", accessibilityDescription: nil)?
+                .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)) {
+                let tinted = NSImage(size: cup.size, flipped: false) { r in
+                    cup.draw(in: r)
+                    NSColor.black.set()
+                    r.fill(using: .sourceAtop)
+                    return true
+                }
+                tinted.draw(in: NSRect(x: x, y: (rect.height - cup.size.height) / 2,
+                                       width: cup.size.width, height: cup.size.height))
+                x += cup.size.width + 8
+            }
+            str.draw(at: NSPoint(x: x, y: (rect.height - str.size().height) / 2))
+            return true
+        }
+    }
+
     @MainActor
     static func show() {
-        let text = "Vibe coded by lplaja using Claude\nFórmulas con KaTeX (licencia MIT)"
+        let text = "Vibe coded by lplaja using Claude\nFórmulas con KaTeX (licencia MIT)\n\n\u{FFFC}"
         let credits = NSMutableAttributedString(string: text)
         let para = NSMutableParagraphStyle()
         para.alignment = .center
@@ -551,6 +584,17 @@ enum About {
             .font: NSFont.systemFont(ofSize: 11),
             .foregroundColor: NSColor.labelColor
         ], range: NSRange(location: 0, length: credits.length))
+        // Botón "Buy me a coffee" dibujado en código (sin red); el carácter \u{FFFC} lo aloja.
+        let coffeeRange = (text as NSString).range(of: "\u{FFFC}")
+        if coffeeRange.location != NSNotFound {
+            let att = NSTextAttachment()
+            att.attachmentCell = NSTextAttachmentCell(imageCell: coffeeButtonImage())
+            let piece = NSMutableAttributedString(attachment: att)
+            piece.addAttributes([.link: URL(string: "https://buymeacoffee.com/lplaja")!,
+                                 .paragraphStyle: para],
+                                range: NSRange(location: 0, length: piece.length))
+            credits.replaceCharacters(in: coffeeRange, with: piece)
+        }
         NSApp.activate(ignoringOtherApps: true)
         NSApp.orderFrontStandardAboutPanel(options: [
             .applicationName: "ClipEditor",

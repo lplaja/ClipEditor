@@ -65,7 +65,9 @@ Hecho por lplaja con ayuda de Claude (vibe coded). Las fórmulas se dibujan con 
 
 ## Apoyo
 
-Si ClipEditor te resulta útil, puedes invitarme a un café en [Buy Me a Coffee](https://buymeacoffee.com/lplaja). Es totalmente voluntario.
+Si ClipEditor te resulta útil, puedes invitarme a un café. Es totalmente voluntario.
+
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/lplaja)
 
 ## Licencia
 
