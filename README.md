@@ -1,6 +1,16 @@
-# ClipEditor
+<p align="center">
+  <img src="screenshots/AppIcon.png" width="128" alt="ClipEditor icon">
+</p>
 
-An editable clipboard history for the macOS menu bar, with a LaTeX formula editor and a notepad.
+<h1 align="center">ClipEditor</h1>
+
+<p align="center">An editable clipboard history for the macOS menu bar, with a LaTeX formula editor and a notepad.</p>
+
+<p align="center">
+  <img src="screenshots/clipboard-library.png" width="32%" alt="Clipboard history">
+  <img src="screenshots/latex-eq-editor.png" width="32%" alt="LaTeX formula editor">
+  <img src="screenshots/notepad.png" width="32%" alt="Notepad">
+</p>
 
 ## What it does
 
